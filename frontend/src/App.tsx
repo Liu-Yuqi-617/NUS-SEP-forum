@@ -45,7 +45,7 @@ function App() {
   return <>
     <AppBar position="sticky" elevation={1}>
       <Toolbar><ForumOutlinedIcon sx={{ mr: 1.5 }} /><Typography variant="h6" component="button" onClick={() => setView({ page: 'topics' })} sx={{ flexGrow: 1, border: 0, color: 'inherit', bgcolor: 'transparent', textAlign: 'left', cursor: 'pointer', fontWeight: 700 }}>NUS SEP Connect</Typography>
-        {user ? <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}><Typography variant="body2">{user.username}</Typography><Button color="inherit" startIcon={<LogoutIcon />} onClick={logout}>Log out</Button></Stack> : <Chip icon={<LoginOutlinedIcon />} label="Guest" color="default" />}
+        {user ? <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}><Typography variant="body2">{user.username}</Typography><Button color="inherit" startIcon={<LogoutIcon />} onClick={logout}>Log out</Button></Stack> : <Chip icon={<LoginOutlinedIcon />} label="Guest" variant="outlined" sx={{ color: 'common.white', borderColor: 'rgba(255,255,255,0.7)', '& .MuiChip-icon': { color: 'common.white' } }} />}
       </Toolbar>
     </AppBar>
     <Container maxWidth="md" sx={{ py: 4 }}>
