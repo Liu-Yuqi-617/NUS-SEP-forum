@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Alert, AppBar, Box, Button, Card, CardActions, CardContent, Chip, Container,
   Divider, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack,
@@ -18,6 +18,23 @@ import type { AuthResponse, Comment, Post, Topic, User } from './types'
 type View = { page: 'topics' } | { page: 'topic'; topic: Topic } | { page: 'post'; postID: number; topic: Topic }
 type ErrorHandler = (message: string) => void
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong'
+const NUS_FACULTIES = [
+  ['FASS', 'Faculty of Arts & Social Sciences'],
+  ['BIZ', 'NUS Business School'],
+  ['SOC', 'School of Computing'],
+  ['SCALE', 'School of Continuing & Lifelong Education'],
+  ['DENTISTRY', 'Faculty of Dentistry'],
+  ['CDE', 'College of Design and Engineering'],
+  ['DUKE-NUS', 'Duke-NUS Medical School'],
+  ['LAW', 'Faculty of Law'],
+  ['MED', 'Yong Loo Lin School of Medicine'],
+  ['MUSIC', 'Yong Siew Toh Conservatory of Music'],
+  ['NUSC', 'NUS College'],
+  ['NUSGS', 'NUS Graduate School'],
+  ['PUBLIC-HEALTH', 'Saw Swee Hock School of Public Health'],
+  ['PUBLIC-POLICY', 'Lee Kuan Yew School of Public Policy'],
+  ['FOS', 'Faculty of Science'],
+] as const
 
 function App() {
   const [user, setUser] = useState<User | null>(() => getSavedUser())
@@ -73,18 +90,20 @@ function TopicsPage({ user, onOpen, onError }: { user: User | null; onOpen: (top
 }
 
 function TopicPage({ topic, user, onBack, onOpenPost, onError }: { topic: Topic; user: User | null; onBack: () => void; onOpenPost: (id: number) => void; onError: ErrorHandler }) {
-  const [posts, setPosts] = useState<Post[]>([])
+  const [allPosts, setAllPosts] = useState<Post[]>([])
   const [showForm, setShowForm] = useState(false)
   const [facultyFilter, setFacultyFilter] = useState('')
   const [universityFilter, setUniversityFilter] = useState('')
   const [title, setTitle] = useState(''); const [content, setContent] = useState(''); const [faculty, setFaculty] = useState('SOC'); const [university, setUniversity] = useState('')
-  const load = useCallback(async () => { try { setPosts(await api.posts(topic.id, facultyFilter, universityFilter)) } catch (error) { onError(errorMessage(error)) } }, [facultyFilter, onError, topic.id, universityFilter])
-  useEffect(() => { let active = true; api.posts(topic.id, facultyFilter, universityFilter).then((items) => { if (active) setPosts(items) }).catch((error: unknown) => onError(errorMessage(error))); return () => { active = false } }, [facultyFilter, onError, topic.id, universityFilter])
+  const load = useCallback(async () => { try { setAllPosts(await api.posts(topic.id)) } catch (error) { onError(errorMessage(error)) } }, [onError, topic.id])
+  useEffect(() => { let active = true; api.posts(topic.id).then((items) => { if (active) setAllPosts(items) }).catch((error: unknown) => onError(errorMessage(error))); return () => { active = false } }, [onError, topic.id])
+  const partnerUniversities = useMemo(() => Array.from(new Set(allPosts.map((post) => post.partner_university).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b)), [allPosts])
+  const posts = useMemo(() => allPosts.filter((post) => (!facultyFilter || post.faculty === facultyFilter) && (!universityFilter || post.partner_university === universityFilter)), [allPosts, facultyFilter, universityFilter])
   const create = async (event: FormEvent) => { event.preventDefault(); try { await api.createPost(topic.id, { title, content, faculty, partner_university: university || null }); setTitle(''); setContent(''); setUniversity(''); setShowForm(false); await load() } catch (error) { onError(errorMessage(error)) } }
 
   return <Stack spacing={3}><Box><Button startIcon={<ArrowBackIcon />} onClick={onBack}>All topics</Button><Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 1, justifyContent: 'space-between', alignItems: { sm: 'center' } }}><Box><Typography variant="h4" sx={{ fontWeight: 700 }}>{topic.name}</Typography><Typography color="text.secondary">{topic.description}</Typography></Box>{user && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowForm(!showForm)}>Start a discussion</Button>}</Stack></Box>
-    {showForm && <Paper variant="outlined" sx={{ p: 3 }}><Stack component="form" spacing={2} onSubmit={create}><Typography variant="h6">New discussion</Typography><TextField label="Title" value={title} onChange={(event) => setTitle(event.target.value)} required /><TextField label="Content" multiline minRows={5} value={content} onChange={(event) => setContent(event.target.value)} required /><Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><FormControl fullWidth><InputLabel>Faculty</InputLabel><Select label="Faculty" value={faculty} onChange={(event) => setFaculty(event.target.value)}>{['SOC','CDE','FOS','CHS','BIZ','LAW','MED','NUS-WIDE'].map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}</Select></FormControl><TextField fullWidth label="Partner university (optional)" value={university} onChange={(event) => setUniversity(event.target.value)} /></Stack><Stack direction="row" spacing={1}><Button variant="contained" type="submit">Publish</Button><Button onClick={() => setShowForm(false)}>Cancel</Button></Stack></Stack></Paper>}
-    <Paper variant="outlined" sx={{ p: 2 }}><Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}><SearchIcon color="action" /><TextField size="small" label="Faculty" value={facultyFilter} onChange={(event) => setFacultyFilter(event.target.value)} /><TextField size="small" label="Partner university" value={universityFilter} onChange={(event) => setUniversityFilter(event.target.value)} /><Button onClick={() => { setFacultyFilter(''); setUniversityFilter('') }}>Clear</Button></Stack></Paper>
+    {showForm && <Paper variant="outlined" sx={{ p: 3 }}><Stack component="form" spacing={2} onSubmit={create}><Typography variant="h6">New discussion</Typography><TextField label="Title" value={title} onChange={(event) => setTitle(event.target.value)} required /><TextField label="Content" multiline minRows={5} value={content} onChange={(event) => setContent(event.target.value)} required /><Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}><FormControl fullWidth><InputLabel>NUS faculty / school</InputLabel><Select label="NUS faculty / school" value={faculty} onChange={(event) => setFaculty(event.target.value)}>{NUS_FACULTIES.map(([value, label]) => <MenuItem key={value} value={value}>{label} ({value})</MenuItem>)}</Select></FormControl><TextField fullWidth label="Partner university (optional)" value={university} onChange={(event) => setUniversity(event.target.value)} /></Stack><Stack direction="row" spacing={1}><Button variant="contained" type="submit">Publish</Button><Button onClick={() => setShowForm(false)}>Cancel</Button></Stack></Stack></Paper>}
+    <Paper variant="outlined" sx={{ p: 2 }}><Stack spacing={2}><Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}><SearchIcon color="action" /><FormControl size="small" sx={{ minWidth: 280 }}><InputLabel>NUS faculty / school</InputLabel><Select label="NUS faculty / school" value={facultyFilter} onChange={(event) => setFacultyFilter(event.target.value)}><MenuItem value="">All faculties and schools</MenuItem>{NUS_FACULTIES.map(([value, label]) => <MenuItem key={value} value={value}>{label} ({value})</MenuItem>)}</Select></FormControl><Button onClick={() => { setFacultyFilter(''); setUniversityFilter('') }}>Clear filters</Button></Stack><Box><Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Partner university</Typography><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}><Chip label="All" clickable color={universityFilter === '' ? 'primary' : 'default'} onClick={() => setUniversityFilter('')} />{partnerUniversities.map((name) => <Chip key={name} label={name} clickable variant={universityFilter === name ? 'filled' : 'outlined'} color={universityFilter === name ? 'primary' : 'default'} onClick={() => setUniversityFilter(name)} />)}</Stack>{partnerUniversities.length === 0 && <Typography variant="caption" color="text.secondary">No partner university tags have been added to this topic yet.</Typography>}</Box></Stack></Paper>
     <Stack spacing={2}>{posts.map((post) => <Card variant="outlined" key={post.id} sx={{ cursor: 'pointer' }} onClick={() => onOpenPost(post.id)}><CardContent><Typography variant="h6" sx={{ fontWeight: 700 }}>{post.title}</Typography><Typography color="text.secondary" sx={{ my: 1 }}>{post.content}</Typography><Stack direction="row" spacing={1}><Chip size="small" label={post.faculty} />{post.partner_university && <Chip size="small" label={post.partner_university} variant="outlined" />}</Stack></CardContent></Card>)}{posts.length === 0 && <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">No discussions match these filters.</Typography></Paper>}</Stack>
   </Stack>
 }
