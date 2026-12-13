@@ -21,9 +21,11 @@ func Connect(dsn string) (*gorm.DB, error) {
 }
 
 func Migrate(db *gorm.DB) error {
+	// AutoMigrate is sufficient for the MVP and preserves existing rows.
 	if err := db.AutoMigrate(&model.User{}, &model.Topic{}, &model.Post{}, &model.Comment{}); err != nil {
 		return fmt.Errorf("migrate database: %w", err)
 	}
+	// Expression indexes enforce case-insensitive uniqueness at database level.
 	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_unique ON users (LOWER(username))`).Error; err != nil {
 		return fmt.Errorf("create username index: %w", err)
 	}
@@ -44,6 +46,7 @@ func SeedSystemTopics(db *gorm.DB) error {
 		{Name: "Other", Description: "SEP discussions that do not fit another category.", IsSystem: true},
 	}
 
+	// The lookup makes seeding idempotent, so every server start is safe.
 	return db.Transaction(func(tx *gorm.DB) error {
 		for _, topic := range topics {
 			var count int64

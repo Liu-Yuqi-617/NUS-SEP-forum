@@ -18,6 +18,7 @@ import type { AuthResponse, Comment, Post, Topic, User } from './types'
 type View = { page: 'topics' } | { page: 'topic'; topic: Topic } | { page: 'post'; postID: number; topic: Topic }
 type ErrorHandler = (message: string) => void
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong'
+// Keep faculty values controlled so filtering cannot fragment into spelling variants.
 const NUS_FACULTIES = [
   ['FASS', 'Faculty of Arts & Social Sciences'],
   ['BIZ', 'NUS Business School'],
@@ -97,6 +98,7 @@ function TopicPage({ topic, user, onBack, onOpenPost, onError }: { topic: Topic;
   const [title, setTitle] = useState(''); const [content, setContent] = useState(''); const [faculty, setFaculty] = useState('SOC'); const [university, setUniversity] = useState('')
   const load = useCallback(async () => { try { setAllPosts(await api.posts(topic.id)) } catch (error) { onError(errorMessage(error)) } }, [onError, topic.id])
   useEffect(() => { let active = true; api.posts(topic.id).then((items) => { if (active) setAllPosts(items) }).catch((error: unknown) => onError(errorMessage(error))); return () => { active = false } }, [onError, topic.id])
+  // Partner-university filters are derived from real posts instead of free text.
   const partnerUniversities = useMemo(() => Array.from(new Set(allPosts.map((post) => post.partner_university).filter((value): value is string => Boolean(value)))).sort((a, b) => a.localeCompare(b)), [allPosts])
   const posts = useMemo(() => allPosts.filter((post) => (!facultyFilter || post.faculty === facultyFilter) && (!universityFilter || post.partner_university === universityFilter)), [allPosts, facultyFilter, universityFilter])
   const create = async (event: FormEvent) => { event.preventDefault(); try { await api.createPost(topic.id, { title, content, faculty, partner_university: university || null }); setTitle(''); setContent(''); setUniversity(''); setShowForm(false); await load() } catch (error) { onError(errorMessage(error)) } }

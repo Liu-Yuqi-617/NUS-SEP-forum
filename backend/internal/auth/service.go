@@ -32,12 +32,14 @@ func CheckPassword(hash, password string) error {
 
 func (s *Service) Issue(userID uint64) (string, error) {
 	now := time.Now()
+	// Store the user ID in the standard subject claim for middleware lookup.
 	claims := jwt.MapClaims{"sub": strconv.FormatUint(userID, 10), "iat": now.Unix(), "exp": now.Add(s.ttl).Unix()}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
 }
 
 func (s *Service) Parse(tokenString string) (uint64, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
+		// Reject algorithm substitution even when a token otherwise parses.
 		if token.Method != jwt.SigningMethodHS256 {
 			return nil, ErrInvalidToken
 		}

@@ -86,6 +86,7 @@ func (s *Postgres) UpdateTopic(id, userID uint64, name, description string) (mod
 }
 
 func (s *Postgres) DeleteTopic(id, userID uint64) error {
+	// Ownership and the empty-topic check share one transaction to avoid races.
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var topic model.Topic
 		if err := tx.First(&topic, id).Error; err != nil {
@@ -180,6 +181,7 @@ func (s *Postgres) DeletePost(id, userID uint64) error {
 		if post.UserID != userID {
 			return ErrForbidden
 		}
+		// PostgreSQL cascades this deletion to the post's comments.
 		return tx.Delete(&post).Error
 	})
 }
@@ -254,6 +256,7 @@ func translateError(err error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrNotFound
 	}
+	// Hide driver-specific errors behind errors understood by the API layer.
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return ErrConflict

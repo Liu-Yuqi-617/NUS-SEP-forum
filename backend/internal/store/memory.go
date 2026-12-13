@@ -47,10 +47,12 @@ func NewMemory() *Memory {
 	return s
 }
 
+// The memory store mirrors production behaviour without requiring a database.
 func (s *Memory) Name() string  { return "memory" }
 func (s *Memory) Health() error { return nil }
 
 func (s *Memory) seedTopics() {
+	// System topics are always available and cannot be edited by users.
 	for _, item := range []struct{ name, description string }{
 		{"Application", "SEP application requirements, timelines, and advice."},
 		{"Pre-departure Preparation", "Preparation before travelling to the host university."},

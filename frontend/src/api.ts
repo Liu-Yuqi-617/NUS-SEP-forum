@@ -3,6 +3,7 @@ import type { AuthResponse, Comment, Post, Topic } from './types'
 const TOKEN_KEY = 'nus-sep-token'
 const USER_KEY = 'nus-sep-user'
 
+// Persisting both values restores the basic signed-in UI after a page reload.
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export function saveSession(session: AuthResponse) { localStorage.setItem(TOKEN_KEY, session.token); localStorage.setItem(USER_KEY, JSON.stringify(session.user)) }
 export function clearSession() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY) }
@@ -11,6 +12,7 @@ export function getSavedUser() { const value = localStorage.getItem(USER_KEY); i
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   if (options.body) headers.set('Content-Type', 'application/json')
+  // All protected requests automatically receive the current bearer token.
   const token = getToken(); if (token) headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(path, { ...options, headers })
   if (response.status === 204) return undefined as T

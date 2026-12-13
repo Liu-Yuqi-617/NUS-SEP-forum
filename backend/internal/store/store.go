@@ -2,6 +2,8 @@ package store
 
 import "github.com/Liu-Yuqi-617/NUS-SEP-forum/backend/internal/model"
 
+// Store keeps HTTP handlers independent from the persistence implementation.
+// Production uses Postgres, while unit tests use the in-memory implementation.
 type Store interface {
 	Name() string
 	Health() error

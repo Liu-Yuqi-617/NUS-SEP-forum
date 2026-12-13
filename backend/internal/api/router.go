@@ -347,6 +347,7 @@ func (a *API) requireAuth() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		// Downstream handlers use this trusted ID for ownership checks.
 		c.Set("userID", id)
 		c.Next()
 	}
