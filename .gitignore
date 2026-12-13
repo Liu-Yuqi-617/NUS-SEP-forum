@@ -12,6 +12,10 @@ frontend/.vite/
 backend/tmp/
 backend/bin/
 backend/*.exe
+backend/*.test
+backend/coverage.out
+backend/coverage/
+backend/.air.toml
 
 # IDE and OS
 .vscode/
