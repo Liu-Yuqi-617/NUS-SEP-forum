@@ -47,6 +47,9 @@ func NewMemory() *Memory {
 	return s
 }
 
+func (s *Memory) Name() string  { return "memory" }
+func (s *Memory) Health() error { return nil }
+
 func (s *Memory) seedTopics() {
 	for _, item := range []struct{ name, description string }{
 		{"Application", "SEP application requirements, timelines, and advice."},
@@ -90,7 +93,7 @@ func (s *Memory) UserByUsername(username string) (model.User, error) {
 	return model.User{}, ErrNotFound
 }
 
-func (s *Memory) ListTopics() []model.Topic {
+func (s *Memory) ListTopics() ([]model.Topic, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	result := make([]model.Topic, 0, len(s.topics))
@@ -98,7 +101,7 @@ func (s *Memory) ListTopics() []model.Topic {
 		result = append(result, topic)
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
-	return result
+	return result, nil
 }
 
 func (s *Memory) Topic(id uint64) (model.Topic, error) {

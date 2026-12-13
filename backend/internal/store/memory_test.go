@@ -7,7 +7,11 @@ import (
 
 func TestTopicRules(t *testing.T) {
 	s := NewMemory()
-	if got := len(s.ListTopics()); got != 7 {
+	topics, err := s.ListTopics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(topics); got != 7 {
 		t.Fatalf("expected 7 system topics, got %d", got)
 	}
 	if err := s.DeleteTopic(1, 1); !errors.Is(err, ErrForbidden) {

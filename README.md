@@ -132,4 +132,4 @@ The MVP is complete when a user can register, log in, browse the predefined topi
 
 ## Current status
 
-Project planning and repository scaffolding are in progress.
+The MVP now includes a Gin REST API, JWT authentication, PostgreSQL persistence through GORM, system-topic seeding, ownership enforcement, and a basic React client. The interface is intentionally minimal while the core end-to-end workflow is being validated.

@@ -13,15 +13,22 @@ import (
 )
 
 type API struct {
-	store *store.Memory
+	store store.Store
 	auth  *auth.Service
 }
 
-func NewRouter(data *store.Memory, authService *auth.Service) *gin.Engine {
+func NewRouter(data store.Store, authService *auth.Service) *gin.Engine {
 	api := &API{store: data, auth: authService}
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
-	router.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok", "storage": "memory"}) })
+	router.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok", "storage": data.Name()}) })
+	router.GET("/health/db", func(c *gin.Context) {
+		if err := data.Health(); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "error", "database": "unavailable"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"status": "ok", "database": "connected"})
+	})
 	v1 := router.Group("/api")
 	v1.POST("/auth/register", api.register)
 	v1.POST("/auth/login", api.login)
@@ -82,6 +89,10 @@ func (a *API) register(c *gin.Context) {
 		fail(c, http.StatusConflict, "username already exists")
 		return
 	}
+	if err != nil {
+		handleStoreError(c, err)
+		return
+	}
 	token, err := a.auth.Issue(user.ID)
 	if err != nil {
 		internalError(c)
@@ -109,7 +120,12 @@ func (a *API) login(c *gin.Context) {
 }
 
 func (a *API) listTopics(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"topics": a.store.ListTopics()})
+	topics, err := a.store.ListTopics()
+	if err != nil {
+		handleStoreError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"topics": topics})
 }
 func (a *API) getTopic(c *gin.Context) {
 	id, ok := paramID(c, "topicID")
