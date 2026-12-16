@@ -246,7 +246,3 @@ npm run build
 - Free-text search across post titles and content.
 - Upvotes for useful posts and guides.
 - Optional privacy-conscious offer verification using a Vision LLM.
-
-## AI Usage Declaration
-
-OpenAI Codex was used during this project for planning, code generation, debugging, code review, test suggestions, UI refinement, and documentation drafting. All generated suggestions were reviewed, adapted to the project requirements, and validated through tests, linting, production builds, and manual inspection. The submitted architecture, implementation decisions, and code remain the responsibility of the author.
